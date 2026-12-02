@@ -49,7 +49,7 @@ optional MCP servers:
 | `.claude/user/settings.json` | `~/.claude/settings.json` (merged, never overwritten) | Harness config: permissions, hooks, plugins, `autoMode` |
 | `.claude/user/hooks/` | `~/.claude/hooks/` (symlinked) | Hook scripts referenced from `settings.json` |
 | `.claude/skills/` | `~/.claude/skills/` (symlinked) | Reusable skills, see [`.claude/skills/README.md`](.claude/skills/README.md) |
-| `apps/cursor/` | Cursor's settings, MCP config, and CLI agent config | |
+| `apps/cursor/` | Grok Build desktop app (formerly Cursor) settings, MCP config, and CLI agent config | |
 | `apps/codex/hooks.json` | `~/.codex/hooks.json` | Codex's hook wiring (rtk). `config.toml` isn't tracked, see `config-sync`'s SKILL.md |
 | `apps/iterm2/` | iTerm2 profile + a `defaults write` script for globals | |
 | `apps/sublime/`, `apps/docker/` | One small preferences file each | |
