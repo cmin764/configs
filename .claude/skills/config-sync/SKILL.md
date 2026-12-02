@@ -589,7 +589,7 @@ from "everything else in the repo gets installed."
 12. **GUI apps**, `brew install --cask` for each, one at a time, config file
     validated (diff against `apps/<tool>/`) before moving to the next:
     ```
-    brew install --cask cursor
+    brew install --cask grok-build-app
     brew install --cask sublime-text
     brew install --cask docker
     ```
