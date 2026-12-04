@@ -110,10 +110,10 @@
   "model": "sonnet",
   "subagentPromptCacheTtl": "1h",
   "modelSettings": {
-    "claude-fable-5-2": { "effortLevel": "xhigh" },
-    "claude-opus-5-5": { "effortLevel": "high" },
-    "claude-sonnet-5-5": { "effortLevel": "medium" },
-    "claude-haiku-5-5": { "effortLevel": "low" }
+    "claude-fable-5-2": { "effortLevel": "xhigh", "autoCompactWindow": "auto" },
+    "claude-opus-5-5": { "effortLevel": "high", "autoCompactWindow": "auto" },
+    "claude-sonnet-5-5": { "effortLevel": "medium", "autoCompactWindow": "auto" },
+    "claude-haiku-5-5": { "effortLevel": "low", "autoCompactWindow": "auto" }
   },
   "tui": "fullscreen",
   "autoDreamEnabled": true,
