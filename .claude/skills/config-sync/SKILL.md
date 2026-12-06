@@ -236,21 +236,20 @@ Order matters; later steps assume earlier ones landed.
 **Five things are optional, not default -- ask before installing/adding
 them, don't just silently skip or silently include:** `pyenv` (step 13),
 JetBrains Toolbox/any JetBrains IDE (step 12), the `tally` MCP server and
-the `linear`/`lucid` MCP servers (step 9), and the `vercel` plugin (step 10
--- not in `.claude/user/settings.json`'s `enabledPlugins` at all, not
-installed by step 10 either; rarely used, skip it entirely on a fresh
-restore and install it fresh with `claude plugin install
-vercel@claude-plugins-official` on the rare occasion it's actually needed.
-Since `plugins/` is shared across every Claude profile (see the sync table
-above), installing it anywhere installs it for every org profile too --
-confirmed causing a recurring "enabled but not installed" panel error when
-it got auto-installed by Claude Code's own official-marketplace bootstrap
-on a fresh profile, so it's now fully uninstalled rather than just
-disabled). Each costs real time and disk (or an auth step, or clutters
+the `linear`/`lucid` MCP servers (step 9), and every Claude Code plugin
+except `claude-mem` and `ponytail` (step 10; the curated list and tiers
+live in `plugins.md`, `vercel` among them as Situational). None of those
+plugins is in `.claude/user/settings.json`'s `enabledPlugins`, and none is
+installed by step 10 unless accepted. Plugins are per profile (see the sync
+table above), so ask once per profile. Never add one to `enabledPlugins`
+without also running `claude plugin install`: that mismatch produced a
+recurring "enabled but not installed" panel error once, when Claude Code's
+own official-marketplace bootstrap enabled a plugin on a fresh profile
+without installing it. Each costs real time and disk (or an auth step, or clutters
 `/context` with tool defs) if added unnecessarily, and each has a genuine
 "maybe I do want this" case (a project pinning an old Python via
 `.python-version`, a JetBrains IDE for a specific stack, actually using
-Tally forms or Linear/Lucid, doing Vercel-specific work). If an agent is
+Tally forms or Linear/Lucid, deploying websites to Vercel). If an agent is
 driving this restore, interview the user on these specifically before
 running the corresponding install/add command -- don't infer the answer
 from "everything else in the repo gets installed."
@@ -356,7 +355,9 @@ from "everything else in the repo gets installed."
       without rewriting Cursor/iTerm/Sublime files, which a new Claude
       profile has no business touching.
    4. claude-mem and ponytail marketplaces added and plugins installed in
-      that profile.
+      that profile. Other plugins are proposed, not installed: see
+      `plugins.md` and run its interview under this profile's
+      `CLAUDE_CONFIG_DIR`.
    5. `~/.claude-mem-<org>/settings.json`: a copy of the default profile's
       claude-mem settings re-pointed at the org's own data dir, transcript
       path, worker port and server-url port. **Ports are allocated, not
@@ -560,7 +561,10 @@ from "everything else in the repo gets installed."
     claude plugin install claude-mem@thedotmack
     claude plugin install ponytail@ponytail
     ```
-    `claude plugin list` should then show both as `enabled`. claude-mem on
+    Then read `plugins.md` and interview the user tier by tier (Core,
+    Dev workflow, Authoring, Situational), installing only what they
+    accept. Repeat under each Claude profile's `CLAUDE_CONFIG_DIR`.
+    `claude plugin list` should then show the defaults as `enabled`. claude-mem on
     the *default* profile is optional: its pre-flight (step 7) finds the
     default login and uses it, which is correct there, so it needs no
     `.env`. Whether it's installed on the default profile has no bearing
