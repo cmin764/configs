@@ -10,6 +10,11 @@ but not installed" panel error).
 Install pattern: `claude plugin install <name>@<marketplace>`. Ask before each
 tier; don't install silently.
 
+Authoring and Situational plugins eat always-loaded context (agents, skills,
+deferred tool names). After installing one, set it to `false` in the user
+`enabledPlugins` and enable it per project in that project's
+`.claude/settings.json`.
+
 | Plugin | Tier | Why / cost |
 |---|---|---|
 | `claude-mem@thedotmack` | Auto | Persistent memory. Installed at restore step 10, already in the settings template. |
