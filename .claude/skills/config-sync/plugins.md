@@ -22,7 +22,7 @@ tier; don't install silently.
 | `remember@claude-plugins-official` | Dev workflow | Session handoff notes. |
 | `skill-creator@anthropic-plugin-directory` | Authoring | Build and evaluate skills. |
 | `plugin-dev@anthropic-plugin-directory` | Authoring | Build plugins, hooks, MCP integrations. |
-| `vercel@anthropic-plugin-directory` | Situational | Needed when deploying websites to Vercel. Heavy: ~151M plugin cache and ~300 deferred MCP tools, so install only on profiles that deploy. |
+| `vercel@anthropic-plugin-directory` | Situational | Needed when deploying websites to Vercel. Heavy: ~151M plugin cache and ~300 deferred MCP tools, so keep it off globally (`"vercel@anthropic-plugin-directory": false` in the user settings) and switch it on per project with `enabledPlugins` in that project's `.claude/settings.json`. |
 | `chrome-devtools-mcp@claude-plugins-official` | Situational | Browser debugging and performance traces. |
 | `frontend-design@claude-plugins-official` | Situational | UI design guidance when building frontends. |
 | `travel-vibes-trip-itineraries@anthropic-plugin-directory` | Situational | Trip planning. |
