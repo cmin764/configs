@@ -45,6 +45,11 @@ SYMLINKS = [
     (".vimrc", "~/.vimrc"),
     (".gitconfig", "~/.gitconfig"),
     (".gitignore_global", "~/.gitignore_global"),
+    # Grok does not follow CLAUDE.md @imports or read Claude's project memory,
+    # so the personal baseline and a read-the-memory-index rule go in as rules.
+    (".claude/user/CLAUDE.md", "~/.grok/rules/claude-base.md"),
+    (".claude/user/RTK.md", "~/.grok/rules/rtk.md"),
+    ("apps/grok/rules/claude-memory.md", "~/.grok/rules/claude-memory.md"),
 ]
 
 # Same shape as SYMLINKS/MERGES, but applied once per Claude Code profile
