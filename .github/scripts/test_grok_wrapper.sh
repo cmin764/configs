@@ -27,7 +27,7 @@ printf -- '- ACME-MEMORY-POINTER\n' > "$H/.claude-acme/projects/-$(echo "${PROJ#
 
 # only the wrapper block of .zshrc, so the rest of the file never runs
 sed -n '/^# >>> grok-wrapper/,/^# <<< grok-wrapper/p' "$REPO_ROOT/.zshrc" > "$TMP/wrapper.zsh"
-run() { (cd "$1"; shift; env -i HOME="$H" PWD="$PWD" PATH="$TMP/bin:/usr/bin:/bin" "$@" zsh -c "source $TMP/wrapper.zsh; grok ${GROK_ARGS:-}"); }
+run() { (cd "$1" || exit; shift; env -i HOME="$H" PWD="$PWD" PATH="$TMP/bin:/usr/bin:/bin" "$@" zsh -c "source $TMP/wrapper.zsh; grok ${GROK_ARGS:-}"); }
 
 fails=0
 ok()   { echo "ok   $1"; }
