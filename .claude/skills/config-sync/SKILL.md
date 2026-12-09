@@ -173,6 +173,15 @@ behavior (step 10) it never auto-installs anything on its own, so it staying
 `true` doesn't resurrect claude-mem on the personal profile; a real
 reinstall there would need an explicit `claude plugin install` again.
 
+**Grok gets no claude-mem either.** Grok imports Claude Code plugins through
+`enabledPlugins`, which ran claude-mem's observer on every grok tool call and
+billed whichever login the worker spawned under. `sync.py` appends
+`[plugins] disabled = ["claude-mem"]` to `~/.grok/config.toml` (`--push` or
+`--restore`; `--status` reports drift). A bare name there beats Claude's
+`enabledPlugins`, so grok's other hooks, MCPs and plugins stay on. If grok
+config already has a `[plugins]` table, sync.py asks for a hand edit instead.
+Every claude-mem tenant also runs Haiku on all model tiers (tenant policy).
+
 If a specific org project genuinely needs Cursor or Codex to talk to that
 org's claude-mem/plugin install, the fix is a workspace-local override
 (Cursor supports a project-level `.cursor/mcp.json` that merges with the
