@@ -42,7 +42,7 @@ optional MCP servers:
 
 | Path | Installs to | What it is |
 |---|---|---|
-| `.zprofile` `.zshrc` `.vimrc` `.gitconfig` `.gitignore_global` | `~/` (symlinked) | Shell env, aliases, vim, git identity, global ignores |
+| `.zprofile` `.zshrc` `.vimrc` `.gitconfig` `.gitignore_global` | `~/` (symlinked) | Shell env, aliases, vim, git identity, global ignores, the `grok` wrapper (hands grok the active Claude profile's CLAUDE.md and memory index) |
 | `.gitconfig-local.example` | n/a, copy to `~/.gitconfig.local` | Per-client git email override, included unconditionally, gitignored if it doesn't exist |
 | `.claude/user/CLAUDE.md` | `~/.claude/CLAUDE.base.md` (symlinked, imported by each profile's own generated `CLAUDE.md`) | Coding standards, communication style, tooling rules for every Claude Code session |
 | `.claude/user/RTK.md` | `~/.claude/RTK.md` (symlinked) | RTK (token-optimizing CLI proxy) usage guide |

@@ -76,5 +76,50 @@ autoload -Uz add-zsh-hook
 add-zsh-hook chpwd _claude_config_dir_by_pwd
 _claude_config_dir_by_pwd
 
+# >>> grok-wrapper
+# Grok reads only ~/.claude (never CLAUDE_CONFIG_DIR) and ignores CLAUDE.md
+# @imports, so on its own an org session would get the personal profile's
+# context. This hands grok the ACTIVE profile's CLAUDE.md (imports inlined)
+# and project memory index as appended system rules, so they survive
+# compaction, and switches off grok's own ~/.claude import so nothing loads
+# twice. In an org session (CLAUDE_CONFIG_DIR set) personal skills, hooks and
+# MCP servers are switched off too. Only launches through this function are
+# covered; an IDE or `grok agent stdio` falls back to the full ~/.claude import.
+_grok_inline() {  # file depth: print file with @imports inlined, claude-mem ones skipped
+    local f="$1" depth="$2" line target
+    while IFS= read -r line || [ -n "$line" ]; do
+        if [[ "$line" == @* && "$line" != *claude-mem* && "$depth" -lt 5 ]]; then
+            target="${line#@}"; target="${target/#\~/$HOME}"
+            [[ "$target" != /* ]] && target="${f:h}/$target"
+            if [[ -f "$target" ]]; then _grok_inline "$target" $((depth + 1)); continue; fi
+        fi
+        [[ "$line" == @*claude-mem* ]] && continue
+        print -r -- "$line"
+    done < "$f"
+}
+_grok_context() {  # print the active profile's CLAUDE.md and project memory index
+    local d="${CLAUDE_CONFIG_DIR:-$HOME/.claude}" root slug m seen=""
+    [ -f "$d/CLAUDE.md" ] && _grok_inline "$d/CLAUDE.md" 0
+    root=$(git rev-parse --show-toplevel 2>/dev/null)
+    for p in "$PWD" "$root"; do
+        [ -n "$p" ] || continue
+        slug="${p//[\/.]/-}"; m="$d/projects/$slug/memory/MEMORY.md"
+        [[ "$seen" == *"|$slug|"* || ! -f "$m" ]] && continue
+        seen+="|$slug|"
+        print -r -- $'\n'"# Claude project memory index ($m)"
+        print -r -- "Read-only background pointers. Read a linked file only when relevant, verify before relying on it."
+        cat "$m"
+    done
+}
+grok() {
+    local -a e=(GROK_CLAUDE_AGENTS_ENABLED=0 GROK_CLAUDE_RULES_ENABLED=0)
+    [ -n "${CLAUDE_CONFIG_DIR:-}" ] && e+=(GROK_CLAUDE_SKILLS_ENABLED=0 GROK_CLAUDE_HOOKS_ENABLED=0 GROK_CLAUDE_MCPS_ENABLED=0)
+    case "${1:-}" in
+        ""|-*) env "${e[@]}" grok --rules "$(_grok_context)" "$@" ;;  # interactive or flags
+        *)     env "${e[@]}" grok "$@" ;;                              # subcommand
+    esac
+}
+# <<< grok-wrapper
+
 # Windsurf/Devin CLI, only when installed
 [[ -d "$HOME/.codeium/windsurf/bin" ]] && path=("$HOME/.codeium/windsurf/bin" $path)
