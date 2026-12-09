@@ -48,3 +48,6 @@ jobs:
 
       - name: sync.py --new-profile end to end (throwaway HOME, shimmed claude)
         run: bash .github/scripts/test_new_profile.sh
+
+      - name: grok wrapper (fake grok, org vs personal context and env switches)
+        run: bash .github/scripts/test_grok_wrapper.sh

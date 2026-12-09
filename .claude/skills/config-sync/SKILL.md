@@ -182,6 +182,14 @@ billed whichever login the worker spawned under. `sync.py` appends
 config already has a `[plugins]` table, sync.py asks for a hand edit instead.
 Every claude-mem tenant also runs Haiku on all model tiers (tenant policy).
 
+**Grok follows the active Claude profile.** Grok only reads `~/.claude`, never
+`CLAUDE_CONFIG_DIR`, and ignores `@imports`. `.zshrc`'s `grok` wrapper passes
+the active profile's CLAUDE.md (imports inlined, claude-mem ones skipped) and
+its `projects/<slug>/memory/MEMORY.md` as `--rules`, and turns grok's own
+`~/.claude` import of agents/rules off. In an org session it also turns off
+skills, hooks and MCPs so personal ones don't reach it; org plugins can't be
+loaded (no per-launch path). Only launches through the wrapper are covered.
+
 If a specific org project genuinely needs Cursor or Codex to talk to that
 org's claude-mem/plugin install, the fix is a workspace-local override
 (Cursor supports a project-level `.cursor/mcp.json` that merges with the

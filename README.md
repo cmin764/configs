@@ -42,12 +42,11 @@ optional MCP servers:
 
 | Path | Installs to | What it is |
 |---|---|---|
-| `.zprofile` `.zshrc` `.vimrc` `.gitconfig` `.gitignore_global` | `~/` (symlinked) | Shell env, aliases, vim, git identity, global ignores |
+| `.zprofile` `.zshrc` `.vimrc` `.gitconfig` `.gitignore_global` | `~/` (symlinked) | Shell env, aliases, vim, git identity, global ignores, the `grok` wrapper (hands grok the active Claude profile's CLAUDE.md and memory index) |
 | `.gitconfig-local.example` | n/a, copy to `~/.gitconfig.local` | Per-client git email override, included unconditionally, gitignored if it doesn't exist |
 | `.claude/user/CLAUDE.md` | `~/.claude/CLAUDE.base.md` (symlinked, imported by each profile's own generated `CLAUDE.md`) | Coding standards, communication style, tooling rules for every Claude Code session |
 | `.claude/user/RTK.md` | `~/.claude/RTK.md` (symlinked) | RTK (token-optimizing CLI proxy) usage guide |
 | `.claude/user/settings.json` | `~/.claude/settings.json` (merged, never overwritten) | Harness config: permissions, hooks, plugins, `autoMode` |
-| `apps/grok/rules/claude-memory.md` (+ the two files above) | `~/.grok/rules/` (symlinked) | Gives grok the personal baseline (it ignores `@imports`) and a rule to read Claude's per-project `MEMORY.md` index |
 | `.claude/user/hooks/` | `~/.claude/hooks/` (symlinked) | Hook scripts referenced from `settings.json` |
 | `.claude/skills/` | `~/.claude/skills/` (symlinked) | Reusable skills, see [`.claude/skills/README.md`](.claude/skills/README.md) |
 | `apps/cursor/` | Grok Build desktop app (formerly Cursor) settings, MCP config, and CLI agent config | |
