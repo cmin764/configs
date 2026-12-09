@@ -30,7 +30,7 @@ chmod +x "$TMP/bin/claude"
 export SHIM_LOG="$TMP/claude.log"
 
 DEF_W=$((37700 + $(id -u) % 100)); DEF_S=$((37877 + $(id -u) % 100))
-printf '{"CLAUDE_MEM_MODEL":"m","CLAUDE_MEM_WORKER_PORT":"%s","CLAUDE_MEM_SERVER_URL":"http://127.0.0.1:%s","CLAUDE_MEM_SERVER_BETA_URL":"http://127.0.0.1:%s"}\n' "$DEF_W" "$DEF_S" "$DEF_S" > "$HOME/.claude-mem/settings.json"
+printf '{"CLAUDE_MEM_CONTEXT_OBSERVATIONS":"m","CLAUDE_MEM_WORKER_PORT":"%s","CLAUDE_MEM_SERVER_URL":"http://127.0.0.1:%s","CLAUDE_MEM_SERVER_BETA_URL":"http://127.0.0.1:%s"}\n' "$DEF_W" "$DEF_S" "$DEF_S" > "$HOME/.claude-mem/settings.json"
 # another org already holds the first candidate pair, so allocation must skip it
 printf '{"CLAUDE_MEM_WORKER_PORT":"%s","CLAUDE_MEM_SERVER_URL":"http://127.0.0.1:%s"}\n' "$((DEF_W+1))" "$((DEF_W+1+200))" > "$HOME/.claude-mem-other/settings.json"
 
@@ -61,7 +61,8 @@ w = int(d["CLAUDE_MEM_WORKER_PORT"]); s = int(d["CLAUDE_MEM_SERVER_URL"].rsplit(
 assert w >= dw + 2, (w, dw)                      # skipped the pair the other org holds
 assert s == w + 200 and d["CLAUDE_MEM_SERVER_BETA_URL"].endswith(f":{s}")
 assert d["CLAUDE_MEM_DATA_DIR"] == m and d["CLAUDE_MEM_TRANSCRIPTS_CONFIG_PATH"] == f"{m}/transcript-watch.json"
-assert d["CLAUDE_MEM_QUEUE_REDIS_PREFIX"] == f"claude_mem_{w}" and d["CLAUDE_MEM_MODEL"] == "m"
+assert d["CLAUDE_MEM_QUEUE_REDIS_PREFIX"] == f"claude_mem_{w}" and d["CLAUDE_MEM_CONTEXT_OBSERVATIONS"] == "m"
+assert d["CLAUDE_MEM_MODEL"] == "haiku"           # tenant policy forces Haiku
 EOF
 OS="$HOME/Work/Acme Corp/.claude/settings.local.json"
 python3 - "$OS" "$P" "$M" "$DEF_W" <<'EOF' && ok "org-root settings.local.json env fallback written" || fail "org-root env fallback wrong or missing"

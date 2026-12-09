@@ -252,6 +252,20 @@ def _selftest():
             mem / "settings.json"
         )
 
+    # grok plugin policy: appended once, idempotent, other keys untouched,
+    # a pre-existing [plugins] table is left for a human.
+    with tempfile.TemporaryDirectory() as tmp:
+        cfg = Path(tmp) / "config.toml"
+        cfg.write_text('[ui]\ntheme = "auto"\n')
+        sync_grok_plugin_policy("push", str(cfg))
+        sync_grok_plugin_policy("push", str(cfg))
+        out = cfg.read_text()
+        assert out.count("[plugins]") == 1 and 'theme = "auto"' in out
+        assert 'disabled = ["claude-mem"]' in out
+        cfg.write_text('[plugins]\ndisabled = ["x"]\n')
+        sync_grok_plugin_policy("push", str(cfg))
+        assert cfg.read_text() == '[plugins]\ndisabled = ["x"]\n'
+
     # sync_claude_md: a shared symlink becomes a per-tenant file importing the
     # base, and a real file keeps what claude-mem appended.
     with tempfile.TemporaryDirectory() as tmp:
@@ -370,14 +384,15 @@ def _selftest():
     w, srv = str(d + 1), str(d + 1 + off)
     s = isolated_claude_mem_settings(
         {
-            "CLAUDE_MEM_MODEL": "m",
+            "CLAUDE_MEM_CONTEXT_OBSERVATIONS": "m",
             "CLAUDE_MEM_WORKER_PORT": str(CLAUDE_MEM_DEFAULT_WORKER_PORT),
         },
         Path("/h/.claude-mem-org"),
         w,
         srv,
     )
-    assert s["CLAUDE_MEM_MODEL"] == "m" and s["CLAUDE_MEM_WORKER_PORT"] == w
+    assert s["CLAUDE_MEM_CONTEXT_OBSERVATIONS"] == "m"
+    assert s["CLAUDE_MEM_MODEL"] == "haiku" and s["CLAUDE_MEM_WORKER_PORT"] == w
     assert s["CLAUDE_MEM_DATA_DIR"] == "/h/.claude-mem-org"
     assert s["CLAUDE_MEM_QUEUE_REDIS_PREFIX"] == f"claude_mem_{w}"
     assert (
@@ -1052,6 +1067,12 @@ CLAUDE_MEM_TENANT_POLICY = {
     "CLAUDE_MEM_CLAUDE_AUTH_METHOD": "subscription",
     "CLAUDE_MEM_QUOTA_FALLBACK_PROVIDER": "off",
     "CLAUDE_MEM_QUOTA_FALLBACK_AUTH_METHOD": "",
+    # Observer calls fire once per tool call, so the cheapest model on every
+    # tier keeps background memory work from draining the subscription.
+    "CLAUDE_MEM_MODEL": "haiku",
+    "CLAUDE_MEM_TIER_SIMPLE_MODEL": "haiku",
+    "CLAUDE_MEM_TIER_FAST_MODEL": "haiku",
+    "CLAUDE_MEM_TIER_SMART_MODEL": "haiku",
 }
 
 
@@ -1097,6 +1118,42 @@ def sync_claude_mem_policy(profile_dir, mode):
         live.update(CLAUDE_MEM_TENANT_POLICY)
         path.write_text(json.dumps(live, indent=2) + "\n")
         print(f"  set claude-mem policy in {path} (restart its worker to apply)")
+
+
+# Grok imports Claude Code plugins (enabledPlugins in ~/.claude/settings.json),
+# which loaded claude-mem's hooks into grok sessions: every grok tool call then
+# ran a Claude observer turn on whichever login the worker spawned under.
+# claude-mem is Claude-specific, so grok never gets it. A bare name in
+# [plugins] disabled beats Claude's enabledPlugins. shortcut: line-based TOML
+# edit that only appends the table when absent; upgrade to a TOML writer if
+# more grok keys need managing.
+GROK_CONFIG = "~/.grok/config.toml"
+GROK_PLUGIN_POLICY = '[plugins]\ndisabled = ["claude-mem"]\n'
+
+
+def sync_grok_plugin_policy(mode, dst_rel=GROK_CONFIG):
+    """Keep claude-mem disabled in grok's config.toml, leaving the rest of the
+    installer-managed file alone."""
+    path = home_path(dst_rel)
+    if not path.exists():
+        if mode == "status":
+            print(f"{'[no grok]':<15}{path} (grok not installed, policy skipped)")
+        return
+    text = path.read_text()
+    if re.search(r'^disabled\s*=\s*\[[^\]]*"claude-mem"', text, re.M):
+        if mode == "status":
+            print(f"{'[policy ok]':<15}{path} (claude-mem disabled in grok)")
+    elif re.search(r"^\[plugins\]", text, re.M):
+        print(
+            f"{'[needs hand]':<15}{path} has a [plugins] table without "
+            'claude-mem: add "claude-mem" to its disabled list'
+        )
+    elif mode == "status":
+        print(f"{'[policy drift]':<15}{path} (claude-mem not disabled; --push fixes)")
+    elif mode in ("restore", "push"):
+        sep = "" if text.endswith("\n\n") or not text else "\n"
+        path.write_text(text + sep + GROK_PLUGIN_POLICY)
+        print(f"  disabled claude-mem in {path}")
 
 
 def isolated_claude_mem_settings(base, mem_dir, worker_port, server_port):
@@ -1599,6 +1656,7 @@ def run(mode):
         sync_copy(src, dst, mode)
     sync_iterm2(mode)
     sync_iterm2_app_prefs(mode)
+    sync_grok_plugin_policy(mode)
     for src, dst, drop_keys in TRIMMED_COPIES:
         sync_trimmed(src, dst, drop_keys, mode)
     if mode == "status":
