@@ -208,7 +208,7 @@
       },
       "Vertical Spacing": 1.0,
       "Minimum Contrast (Light)": 0.2,
-      "Disable Window Resizing": true,
+      "Disable Window Resizing": false,
       "Use Selected Text Color (Dark)": true,
       "Close Sessions On End": true,
       "Selection Color (Dark)": {
@@ -570,7 +570,9 @@
           "disabled": false
         }
       ],
-      "Rewritable": true
+      "Rewritable": true,
+      "Allow Title Reporting": true,
+      "Allow Change Cursor Blink": true
     }
   ]
 }
