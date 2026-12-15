@@ -84,7 +84,7 @@ _claude_config_dir_by_pwd
 # compaction, and switches off grok's own ~/.claude import so nothing loads
 # twice. In an org session (CLAUDE_CONFIG_DIR set) personal skills, hooks and
 # MCP servers are switched off too. Only launches through this function are
-# covered; an IDE or `grok agent stdio` falls back to the full ~/.claude import.
+# covered; an IDE or subcommand (`grok agent stdio`) falls back to the native ~/.claude import (personal) or loads none (org).
 _grok_inline() {  # file depth: print file with @imports inlined, claude-mem ones skipped
     local f="$1" depth="$2" line target
     while IFS= read -r line || [ -n "$line" ]; do
@@ -103,7 +103,7 @@ _grok_context() {  # print the active profile's CLAUDE.md and project memory ind
     root=$(git rev-parse --show-toplevel 2>/dev/null)
     for p in "$PWD" "$root"; do
         [ -n "$p" ] || continue
-        slug="${p//[\/.]/-}"; m="$d/projects/$slug/memory/MEMORY.md"
+        slug="${p//[^a-zA-Z0-9]/-}"; m="$d/projects/$slug/memory/MEMORY.md"
         [[ "$seen" == *"|$slug|"* || ! -f "$m" ]] && continue
         seen+="|$slug|"
         print -r -- $'\n'"# Claude project memory index ($m)"
@@ -112,11 +112,11 @@ _grok_context() {  # print the active profile's CLAUDE.md and project memory ind
     done
 }
 grok() {
-    local -a e=(GROK_CLAUDE_AGENTS_ENABLED=0 GROK_CLAUDE_RULES_ENABLED=0)
-    [ -n "${CLAUDE_CONFIG_DIR:-}" ] && e+=(GROK_CLAUDE_SKILLS_ENABLED=0 GROK_CLAUDE_HOOKS_ENABLED=0 GROK_CLAUDE_MCPS_ENABLED=0)
+    local -a e=()
+    [ -n "${CLAUDE_CONFIG_DIR:-}" ] && e+=(GROK_CLAUDE_AGENTS_ENABLED=0 GROK_CLAUDE_RULES_ENABLED=0 GROK_CLAUDE_SKILLS_ENABLED=0 GROK_CLAUDE_HOOKS_ENABLED=0 GROK_CLAUDE_MCPS_ENABLED=0)
     case "${1:-}" in
-        ""|-*) env "${e[@]}" grok --rules "$(_grok_context)" "$@" ;;  # interactive or flags
-        *)     env "${e[@]}" grok "$@" ;;                              # subcommand
+        ""|-*) env "${e[@]}" GROK_CLAUDE_AGENTS_ENABLED=0 GROK_CLAUDE_RULES_ENABLED=0 grok --rules "$(_grok_context)" "$@" ;;  # interactive or flags
+        *)     env "${e[@]}" grok "$@" ;;  # subcommand: personal keeps the native ~/.claude import, org gets none
     esac
 }
 # <<< grok-wrapper
