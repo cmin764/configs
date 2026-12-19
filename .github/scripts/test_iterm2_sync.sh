@@ -137,6 +137,48 @@ DST.write_text(json.dumps({"Profiles": [{"Horizontal Spacing": 1}]}))  # iTerm2'
 out = run("push")
 ok(dst_spacing() == 2, "second machine: repo commit is ahead of an older live state, push writes", out)
 
+print("--- workgroups ---")
+writes = []
+s._defaults_write_data = lambda key, value: writes.append(json.loads(value))
+WG_FILE = repo / s.ITERM2_WORKGROUPS_REL
+WG_DST = Path(home) / "Library/Application Support/iTerm2/DynamicProfiles/workgroup-profiles.json"
+
+
+def set_workgroups(name="Browser", with_profile=True):
+    groups = [{"name": "CC", "sessions": [{"displayName": "Chat"},
+              {"displayName": name, "profileGUID": "web", "command": f"{home}/bin/x"}]}]
+    profiles = [{"Name": "Decoy", "Guid": "decoy"}]
+    if with_profile:
+        profiles.append({"Name": "Web", "Guid": "web"})
+    with open(s.ITERM2_PLIST, "wb") as f:
+        plistlib.dump({"New Bookmarks": profiles,
+                       "Workgroups": json.dumps(groups).encode()}, f)
+
+
+def wg(mode):
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        s.sync_iterm2_workgroups(mode)
+    return out.getvalue()
+
+
+set_workgroups()
+wg("pull")
+text = WG_FILE.read_text()
+ok([p["Name"] for p in json.loads(text)["Profiles"]] == ["Web"], "only referenced profiles exported", text)
+ok(home not in text and "$HOME/bin/x" in text, "workgroup home path made portable", text)
+ok("[in sync]" in wg("status"), "status in sync after pull")
+git("add", "-A"); git("commit", "-qm", "wg")
+set_workgroups(name="Edited")
+ok("skip" in wg("push") and not writes, "unpulled workgroup edit: push refuses")
+set_workgroups()
+wg("restore")
+ok(writes[-1][0]["sessions"][1]["command"] == f"{home}/bin/x", "restore expands $HOME")
+ok(not WG_DST.exists(), "profile this machine already owns is not duplicated")
+set_workgroups(with_profile=False)
+wg("restore")
+ok(json.loads(WG_DST.read_text())["Profiles"][0]["Guid"] == "web", "missing profile is supplied")
+
 print("--- broken inputs ---")
 REPO_FILE.unlink()
 ok("repo file gone" in run("push") and "repo file gone" in run("restore"), "push/restore survive a missing repo file")

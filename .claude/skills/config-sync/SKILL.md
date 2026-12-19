@@ -68,8 +68,13 @@ back to a stub; that is expected, since status and pull read the plist. The
 plist file can lag behind a just-changed UI setting, so quit iTerm2 before
 `--pull` if a fresh edit doesn't show up. If a future iTerm2 release keeps the
 file complete again, the plist extraction can go and a plain two-way copy is
-enough. The `Workgroups` blob and `NoSyncClaudeCode*` flags in the plist are
-iTerm2's own state and deliberately not tracked.
+enough. `apps/iterm2/workgroups.json` tracks the `Workgroups` blob (which peers a
+Claude Code session opens) and the profiles its members use, such as the
+`Browser` peer's. Push follows the same git-history guard as the profile.
+Restore writes the blob with `defaults` and supplies a profile as a dynamic one
+only when the machine doesn't already own that Guid. Quit and reopen iTerm2
+afterwards. The `NoSyncClaudeCode*` flags are iTerm2's own state and stay
+untracked.
 
 Likewise the `cc-status` hooks iTerm2's integration injects into each profile's
 `settings.json` (`~/.config/iterm2/cc-status`, a symlink into the app bundle)
