@@ -129,6 +129,12 @@ TRIMMED_COPIES = [
     ),
 ]
 
+# Workgroups (which peers a Claude Code session opens) plus the profiles their
+# members point at, which live outside the Wandercode one.
+ITERM2_WORKGROUPS_REL = "apps/iterm2/workgroups.json"
+ITERM2_WORKGROUPS_DST = (
+    "~/Library/Application Support/iTerm2/DynamicProfiles/workgroup-profiles.json"
+)
 ITERM2_PLIST = Path("~/Library/Preferences/com.googlecode.iterm2.plist").expanduser()
 ITERM2_PROFILE_GUID = "D3F7A1B2-3C4D-4E5F-8A9B-0C1D2E3F4A5B"
 
@@ -789,8 +795,8 @@ def _iterm2_repo_profile():
     return json.loads(src.read_text())["Profiles"][0]
 
 
-def _iterm2_history(limit=50):
-    """Committed versions of the repo profile, newest first. Empty when git
+def _iterm2_history(rel=ITERM2_DST_REL, pick=lambda doc: doc["Profiles"][0], limit=50):
+    """Committed versions of a repo file, newest first. Empty when git
     or the history is unavailable (fresh download without .git, new file)."""
 
     def git(*args):
@@ -798,12 +804,12 @@ def _iterm2_history(limit=50):
             ["git", "-C", str(REPO_ROOT), *args], capture_output=True, text=True
         )
 
-    log = git("log", f"-n{limit}", "--format=%H", "--", ITERM2_DST_REL)
+    log = git("log", f"-n{limit}", "--format=%H", "--", rel)
     versions = []
     for sha in log.stdout.split() if log.returncode == 0 else []:
-        shown = git("show", f"{sha}:{ITERM2_DST_REL}")
+        shown = git("show", f"{sha}:{rel}")
         try:
-            versions.append(json.loads(shown.stdout)["Profiles"][0])
+            versions.append(pick(json.loads(shown.stdout)))
         except (ValueError, KeyError, IndexError):
             continue
     return versions
@@ -887,6 +893,90 @@ def sync_iterm2(mode):
                 "never saw (or there is no git history to tell). --pull to keep "
                 "them, --restore to overwrite with the repo's."
             )
+
+
+def _iterm2_plist():
+    if not ITERM2_PLIST.exists():
+        return {}
+    with open(ITERM2_PLIST, "rb") as f:
+        return plistlib.load(f)
+
+
+def _iterm2_live_workgroups():
+    """The workgroups and the profiles their members use, made portable, or
+    None when this machine has no workgroups."""
+    plist = _iterm2_plist()
+    if "Workgroups" not in plist:
+        return None
+    groups = json.loads(plist["Workgroups"])
+    wanted = {s.get("profileGUID") for g in groups for s in g["sessions"]}
+    profiles = [
+        {k: v for k, v in p.items() if k not in ITERM2_MACHINE_KEYS}
+        for p in plist.get("New Bookmarks", [])
+        if p.get("Guid") in wanted - {ITERM2_PROFILE_GUID}
+    ]
+    return _portable(_json_safe({"Workgroups": groups, "Profiles": profiles}))
+
+
+def _defaults_write_data(key, value):
+    subprocess.run(
+        ["defaults", "write", ITERM2_APP_PREFS_DOMAIN, key, "-data", value.hex()],
+        check=True,
+    )
+
+
+def _iterm2_deploy_workgroups(repo):
+    state = _unportable(repo)
+    _defaults_write_data("Workgroups", json.dumps(state["Workgroups"]).encode())
+    # A dynamic profile reusing a regular profile's Guid makes iTerm2 warn
+    # about duplicates, so only supply the ones this machine doesn't own.
+    owned = {
+        p.get("Guid")
+        for p in _iterm2_plist().get("New Bookmarks", [])
+        if "Dynamic Profile Filename" not in p
+    }
+    missing = [p for p in state["Profiles"] if p["Guid"] not in owned]
+    if missing:
+        dst = home_path(ITERM2_WORKGROUPS_DST)
+        ensure_parent(dst)
+        dst.write_text(json.dumps({"Profiles": missing}, indent=2) + "\n")
+    print("  wrote iterm2 workgroups (quit and reopen iTerm2 to pick up)")
+
+
+def sync_iterm2_workgroups(mode):
+    src = repo_path(ITERM2_WORKGROUPS_REL)
+    repo = json.loads(src.read_text()) if src.exists() else None
+    live = _iterm2_live_workgroups()
+    if mode == "pull":
+        if live is None:
+            print("  skip iterm2 workgroups: none on this machine")
+        elif repo is not None and _same(live, repo):
+            print(f"  {ITERM2_WORKGROUPS_REL} matches, nothing to pull")
+        else:
+            ensure_parent(src)
+            src.write_text(json.dumps(live, indent=2, sort_keys=True) + "\n")
+            print(f"  pulled iterm2 workgroups -> {ITERM2_WORKGROUPS_REL}")
+    elif repo is None:
+        print(f"[missing src]  {ITERM2_WORKGROUPS_REL} (repo file gone)")
+    elif mode == "status":
+        state = "in sync" if live is not None and _same(live, repo) else "differs"
+        print(
+            f"[{state}]      iterm2 workgroups (live plist vs {ITERM2_WORKGROUPS_REL})"
+        )
+    elif mode == "restore" or live is None:
+        _iterm2_deploy_workgroups(repo)
+    else:
+        history = _iterm2_history(ITERM2_WORKGROUPS_REL, pick=lambda doc: doc)
+        decision = _push_decision(history, live, repo)
+        if decision == "push":
+            _iterm2_deploy_workgroups(repo)
+        elif decision == "skip":
+            print(
+                f"  skip {ITERM2_WORKGROUPS_REL}: live workgroups have changes the "
+                "repo never saw. --pull to keep them, --restore to overwrite."
+            )
+        else:
+            print(f"  {ITERM2_WORKGROUPS_REL} matches, nothing to push")
 
 
 def _defaults_read_int(domain, key):
@@ -1655,6 +1745,7 @@ def run(mode):
     for src, dst in COPIES:
         sync_copy(src, dst, mode)
     sync_iterm2(mode)
+    sync_iterm2_workgroups(mode)
     sync_iterm2_app_prefs(mode)
     sync_grok_plugin_policy(mode)
     for src, dst, drop_keys in TRIMMED_COPIES:

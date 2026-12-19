@@ -1,0 +1,131 @@
+{
+  "Profiles": [
+    {
+      "Command": "/bin/bash --login",
+      "Custom Command": "Browser",
+      "Default Bookmark": "No",
+      "Guid": "1C231275-862A-4A40-8295-85B225116D62",
+      "Jobs to Ignore": [
+        "rlogin",
+        "ssh",
+        "slogin",
+        "telnet"
+      ],
+      "Name": "Web Browser",
+      "Prompt Before Closing 2": false,
+      "Tags": []
+    }
+  ],
+  "Workgroups": [
+    {
+      "name": "Claude Code",
+      "sessions": [
+        {
+          "command": "",
+          "displayName": "Chat",
+          "kind": {
+            "kind": "root"
+          },
+          "mode": "regular",
+          "perFileCommand": "",
+          "toolbarItems": [
+            {
+              "kind": "modeSwitcher"
+            },
+            {
+              "kind": "gitStatus"
+            },
+            {
+              "kind": "autoRequestReviewWhenIdle"
+            }
+          ],
+          "uniqueIdentifier": "builtin.claudeCode.main",
+          "urlString": ""
+        },
+        {
+          "command": "git difftool -y -x vimdiff \\(gitBase)",
+          "displayName": "Diff",
+          "kind": {
+            "kind": "peer"
+          },
+          "mode": "diff",
+          "parentID": "builtin.claudeCode.main",
+          "perFileCommand": "git difftool -y -x vimdiff \\(gitBase) -- \\(file)",
+          "toolbarItems": [
+            {
+              "kind": "modeSwitcher"
+            },
+            {
+              "kind": "changedFileSelector"
+            },
+            {
+              "kind": "gitBaseSelector"
+            },
+            {
+              "backShortcut": {
+                "serialized": "0xf702-0x340000-0x7b"
+              },
+              "forwardShortcut": {
+                "serialized": "0xf703-0x340000-0x7c"
+              },
+              "kind": "navigation",
+              "reloadShortcut": {
+                "serialized": "0x72-0x100000-0xf"
+              }
+            }
+          ],
+          "uniqueIdentifier": "builtin.claudeCode.diff",
+          "urlString": ""
+        },
+        {
+          "command": "claude \\(codeReviewModelFlag) \\(codeReviewPrompt) --append-system-prompt-file '\\(codeReviewSystemPromptFile)' --settings '\\(codeReviewSettingsFile)'",
+          "displayName": "Code Review",
+          "kind": {
+            "kind": "peer"
+          },
+          "mode": "codeReview",
+          "parentID": "builtin.claudeCode.main",
+          "perFileCommand": "",
+          "toolbarItems": [
+            {
+              "kind": "modeSwitcher"
+            },
+            {
+              "kind": "reload",
+              "shortcut": {
+                "serialized": "0x72-0x100000-0xf"
+              }
+            },
+            {
+              "kind": "codeReviewModelSelector"
+            },
+            {
+              "kind": "autoSendClippingsWhenIdle"
+            }
+          ],
+          "uniqueIdentifier": "builtin.claudeCode.review",
+          "urlString": ""
+        },
+        {
+          "command": "",
+          "displayName": "Browser",
+          "kind": {
+            "kind": "peer"
+          },
+          "mode": "regular",
+          "parentID": "builtin.claudeCode.main",
+          "perFileCommand": "",
+          "profileGUID": "1C231275-862A-4A40-8295-85B225116D62",
+          "toolbarItems": [
+            {
+              "kind": "modeSwitcher"
+            }
+          ],
+          "uniqueIdentifier": "A13B5033-D0E2-4629-B3AE-9EDACB896C36",
+          "urlString": "\\(user.browserURL)"
+        }
+      ],
+      "uniqueIdentifier": "builtin.claudeCode"
+    }
+  ]
+}

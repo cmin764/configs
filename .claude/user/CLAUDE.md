@@ -98,6 +98,14 @@ question that unblocks work), optimise for their ability to act, not for showing
 - `CLAUDE_CODE_EFFORT_LEVEL` overrides every definition's `effort:`, `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` every `model:`, and `CLAUDE_CODE_SUBAGENT_MODEL` silently picks the model wherever no charter or spawn names one. Keep all three unset.
 - Exploration and code-search sub-agents (Explore, general-purpose lookups) run on Sonnet at low/medium effort by default; only escalate to Opus when the sub-agent itself is making a design call, not just retrieving.
 
+## Shared Browser
+
+When you start working on something that has a web page, such as an issue, a pull request, or documentation the user mentioned, show that page in the workgroup's browser so the user can follow along. Run this, and ignore any failure:
+
+```bash
+~/.config/iterm2/it2 session set-var --peer-name Browser user.browserURL '<URL>'
+```
+
 ## Code Style & Design
 
 - Default to Python or TypeScript/JS when language choice is open.
