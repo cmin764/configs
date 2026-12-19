@@ -795,9 +795,7 @@ def _iterm2_repo_profile():
     return json.loads(src.read_text())["Profiles"][0]
 
 
-def _iterm2_history(
-    rel=ITERM2_DST_REL, pick=lambda doc: doc["Profiles"][0], limit=50
-):
+def _iterm2_history(rel=ITERM2_DST_REL, pick=lambda doc: doc["Profiles"][0], limit=50):
     """Committed versions of a repo file, newest first. Empty when git
     or the history is unavailable (fresh download without .git, new file)."""
 
@@ -962,7 +960,9 @@ def sync_iterm2_workgroups(mode):
         print(f"[missing src]  {ITERM2_WORKGROUPS_REL} (repo file gone)")
     elif mode == "status":
         state = "in sync" if live is not None and _same(live, repo) else "differs"
-        print(f"[{state}]      iterm2 workgroups (live plist vs {ITERM2_WORKGROUPS_REL})")
+        print(
+            f"[{state}]      iterm2 workgroups (live plist vs {ITERM2_WORKGROUPS_REL})"
+        )
     elif mode == "restore" or live is None:
         _iterm2_deploy_workgroups(repo)
     else:
