@@ -572,7 +572,8 @@
       ],
       "Rewritable": true,
       "Allow Title Reporting": true,
-      "Allow Change Cursor Blink": true
+      "Allow Change Cursor Blink": true,
+      "Show Rich Tab Content": true
     }
   ]
 }
