@@ -48,7 +48,7 @@ mem_port=$(grep -o '"port":[[:space:]]*[0-9]*' "$mem_data_dir/worker.pid" 2>/dev
 
 if ! grep -qE '"claude-mem@thedotmack"[[:space:]]*:[[:space:]]*true' "$mem_config_dir/settings.json" 2>/dev/null; then
     printf ' \033[38;5;240m[MEM:OFF]\033[0m'
-elif [ -z "$mem_port" ] || ! curl -s -m 1 "http://localhost:$mem_port/health" 2>/dev/null | grep -q '"status":"ok"'; then
+elif [ -z "$mem_port" ] || ! grep -q '"status":"ok"' <<<"$(curl -s -m 1 "http://localhost:$mem_port/health" 2>/dev/null)"; then
     printf ' \033[38;5;196m[MEM:DOWN]\033[0m'
 else
     printf ' \033[38;5;108m[MEM]\033[0m'
