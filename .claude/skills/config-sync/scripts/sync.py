@@ -149,6 +149,13 @@ ITERM2_APP_PREFS_DOMAIN = "com.googlecode.iterm2"
 ITERM2_APP_PREF_KEYS = ["TabStyleWithAutomaticOption"]  # Appearance > Theme
 
 
+def canonical_json(data):
+    """The one layout for Claude settings. Other apps (iTerm2's hook installer
+    among them) rewrite the live file in their own JSON style, so a sync puts it
+    back. Key order is kept."""
+    return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+
+
 def deep_merge(dest, src):
     """Recursively merge src into dest; src wins on conflicts, dest-only
     keys survive. Lists are unioned (dest first, then new src entries) so
@@ -220,6 +227,12 @@ def _selftest():
         "deep_merge mutated src"
     )
     assert diff_paths({"a": 1}, {"a": 1}) == []
+
+    # Lint: the tracked settings template stays in the canonical layout.
+    assert canonical_json({"a": "x/\u00e9"}) == '{\n  "a": "x/\u00e9"\n}\n'
+    for src, _ in CLAUDE_PROFILE_MERGES:
+        text = repo_path(src).read_text(encoding="utf-8")
+        assert text == canonical_json(json.loads(text)), f"{src} is not canonical"
 
     # drop_superseded_hooks: an edited template group replaces its old self,
     # while iTerm2's groups and unrelated matchers survive the merge.
@@ -644,7 +657,10 @@ def sync_merge(src_rel, dst_rel, mode):
         if not dst.exists():
             print(f"[missing]      {dst_rel}")
             return
-        live_json = _without_iterm_hooks(json.loads(dst.read_text()))
+        text = dst.read_text(encoding="utf-8")
+        if text != canonical_json(json.loads(text)):
+            print(f"[format]       {dst_rel} (not canonical JSON, --push rewrites it)")
+        live_json = _without_iterm_hooks(json.loads(text))
         diffs = diff_paths(live_json, repo_json)
         if not diffs:
             print(f"[in sync]      {dst_rel}")
@@ -657,7 +673,7 @@ def sync_merge(src_rel, dst_rel, mode):
         live_json = json.loads(dst.read_text()) if dst.exists() else {}
         merged = deep_merge(drop_superseded_hooks(live_json, repo_json), repo_json)
         ensure_parent(dst)
-        dst.write_text(json.dumps(merged, indent=2) + "\n")
+        dst.write_text(canonical_json(merged), encoding="utf-8")
         print(f"  merged repo values into {dst_rel} (live-only keys preserved)")
     elif mode == "pull":
         if not dst.exists():
