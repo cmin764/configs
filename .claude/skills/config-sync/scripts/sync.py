@@ -196,6 +196,25 @@ def drop_superseded_hooks(live, repo):
     return {**live, "hooks": kept}
 
 
+# modelSettings takes a family name ("opus"), which follows version upgrades, or
+# a versioned ID, which wins over it.
+VERSIONED_MODEL_RE = re.compile(r"claude-(fable|opus|sonnet|haiku)-\d")
+
+
+def drop_shadowing_models(live, repo):
+    """Live settings minus versioned model entries of any family the template
+    sets by name, so the template's level applies."""
+    if "modelSettings" not in live:
+        return live
+    owned = repo.get("modelSettings", {})
+    kept = {
+        key: value
+        for key, value in live["modelSettings"].items()
+        if not ((m := VERSIONED_MODEL_RE.match(key)) and m[1] in owned)
+    }
+    return {**live, "modelSettings": kept}
+
+
 def diff_paths(dest, src, prefix=""):
     """List dotted paths present in src whose value differs from dest."""
     out = []
@@ -362,11 +381,11 @@ def _selftest():
             check_model_overrides(home)
         assert "LEAK" not in out.getvalue(), out.getvalue()
 
-    # latest_model_ids: newest per family, dated IDs ignored.
-    ids = latest_model_ids(
-        b"claude-opus-4-8 claude-opus-5-5 claude-opus-4-20250514 claude-fable-5-1 claude-fable-5-2"
-    )
-    assert ids == {"claude-opus-5-5", "claude-fable-5-2"}, ids
+    # A family-name entry replaces every versioned live entry of that family,
+    # which would otherwise win over it; other families and keys survive.
+    live = {"modelSettings": {"claude-opus-5-5": {}, "claude-sonnet-5-6": {}, "x": {}}}
+    kept = drop_shadowing_models(live, {"modelSettings": {"opus": {}}})
+    assert set(kept["modelSettings"]) == {"claude-sonnet-5-6", "x"}, kept
 
     # --new-profile's pure parts: port blocks skip whatever any profile uses,
     # and the isolated settings touch exactly the six colliding keys.
@@ -671,7 +690,10 @@ def sync_merge(src_rel, dst_rel, mode):
         return
     if mode in ("restore", "push"):
         live_json = json.loads(dst.read_text()) if dst.exists() else {}
-        merged = deep_merge(drop_superseded_hooks(live_json, repo_json), repo_json)
+        live_json = drop_shadowing_models(
+            drop_superseded_hooks(live_json, repo_json), repo_json
+        )
+        merged = deep_merge(live_json, repo_json)
         ensure_parent(dst)
         dst.write_text(canonical_json(merged), encoding="utf-8")
         print(f"  merged repo values into {dst_rel} (live-only keys preserved)")
@@ -1596,47 +1618,21 @@ def check_model_overrides(home=HOME):
         print("[isolated]     no model/effort override in any profile or shell rc")
 
 
-MODEL_ID_RE = re.compile(rb"claude-(fable|opus|sonnet|haiku)-(\d+)-(\d{1,2})(?![\d-])")
-
-
-def latest_model_ids(blob):
-    """Newest canonical model ID per family found in a claude binary.
-
-    Date-suffixed IDs (claude-opus-4-20250514) are skipped by the 2-digit
-    minor cap, so only real version numbers compete.
-    """
-    best = {}
-    for fam, major, minor in MODEL_ID_RE.findall(blob):
-        ver = (int(major), int(minor))
-        if ver > best.get(fam, (0, 0)):
-            best[fam] = ver
-    return {f"claude-{f.decode()}-{v[0]}-{v[1]}" for f, v in best.items()}
-
-
-def check_model_effort_coverage(home=HOME):
-    """Warn when a live profile's modelSettings lacks an entry for the newest
-    model of any family the installed claude knows. modelSettings matches exact
-    IDs only, so a new version silently falls back to the global effort."""
-    exe = shutil.which("claude")
-    if not exe:
-        print("[skip]         model effort coverage (claude not on PATH)")
-        return
-    # shortcut: whole-file read, ~200MB; switch to mmap if the binary outgrows RAM.
-    latest = latest_model_ids(Path(exe).resolve().read_bytes())
+def check_shadowed_models(home=HOME):
+    """Warn when a live profile holds a versioned modelSettings entry, which
+    wins over the template's family-name entry (/effort writes these)."""
     bad = False
     for d in sorted(home.glob(".claude*")):
         path = d / "settings.json"
         try:
-            have = set(json.loads(path.read_text()).get("modelSettings") or {})
+            keys = json.loads(path.read_text()).get("modelSettings") or {}
         except (OSError, ValueError):
             continue
-        if not have:  # not a Claude profile (claude-mem dirs and the like)
-            continue
-        if missing := sorted(latest - have):
+        if shadow := sorted(k for k in keys if VERSIONED_MODEL_RE.match(k)):
             bad = True
-            print(f"[effort gap]   {path}: no modelSettings for {', '.join(missing)}")
+            print(f"[effort shadow] {path}: {', '.join(shadow)} (--push drops it)")
     if not bad:
-        print("[effort ok]    every newest model has a modelSettings entry")
+        print("[effort ok]    no versioned entry shadows a family name")
 
 
 def check_exposed_skills():
@@ -1769,7 +1765,7 @@ def run(mode):
     if mode == "status":
         check_claude_mem_isolation()
         check_model_overrides()
-        check_model_effort_coverage()
+        check_shadowed_models()
 
 
 def main():

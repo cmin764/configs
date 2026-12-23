@@ -105,23 +105,22 @@
       "autoUpdate": true
     }
   },
-  "effortLevel": "medium",
   "model": "sonnet",
   "subagentPromptCacheTtl": "1h",
   "modelSettings": {
-    "claude-fable-5-2": {
+    "fable": {
       "effortLevel": "xhigh",
       "autoCompactWindow": "auto"
     },
-    "claude-opus-5-5": {
+    "opus": {
       "effortLevel": "high",
       "autoCompactWindow": "auto"
     },
-    "claude-sonnet-5-5": {
+    "sonnet": {
       "effortLevel": "medium",
       "autoCompactWindow": "auto"
     },
-    "claude-haiku-5-5": {
+    "haiku": {
       "effortLevel": "low",
       "autoCompactWindow": "auto"
     }
